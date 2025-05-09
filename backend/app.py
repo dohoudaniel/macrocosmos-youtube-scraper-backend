@@ -1,3 +1,11 @@
+from common.data import DataLabel
+from common.date_range import DateRange
+from scraping.youtube.youtube_custom_scraper import YouTubeTranscriptScraper
+from reportlab.lib.pagesizes import letter
+from reportlab.lib import colors
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
 from flask import Flask, request, jsonify, make_response
 import sys
 import os
@@ -14,19 +22,15 @@ here = os.path.dirname(__file__)
 repo_root = os.path.abspath(os.path.join(here, '..'))
 sys.path.insert(0, repo_root)
 
-# Now import modules from the repository
-from reportlab.lib.units import inch
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
-from reportlab.lib import colors
-from reportlab.lib.pagesizes import letter
-from scraping.youtube.youtube_custom_scraper import YouTubeTranscriptScraper
-from common.date_range import DateRange
-from common.data import DataLabel
+# Import PDF generation libraries
+
+# Import YouTube scraper and related modules
 
 app = Flask(__name__)
 app.config['JSON_SORT_KEYS'] = False  # Preserve order in JSON responses
 API_KEY = os.getenv("API_KEY")  # Optional API key for authentication
+
+# Global variables to track job status
 last_job_status = None
 last_job_result = None
 current_job = None
@@ -34,8 +38,8 @@ current_job = None
 # Create a global scraper instance
 scraper = YouTubeTranscriptScraper()
 
-# Helper function to convert DataEntity objects to JSON-serializable dictionaries
 
+# Helper functions for YouTube video processing
 
 def entity_to_dict(entity):
     """Convert a DataEntity to a JSON-serializable dictionary."""
@@ -68,8 +72,6 @@ def entity_to_dict(entity):
             "error": f"Failed to convert entity to dictionary: {str(e)}",
             "uri": entity.uri
         }
-
-# Function to run scraping in a background thread
 
 
 async def scrape_video_async(video_id):
