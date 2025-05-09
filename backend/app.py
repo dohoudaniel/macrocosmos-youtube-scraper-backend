@@ -6,7 +6,7 @@ from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
-from flask import Flask, request, jsonify, make_response
+from flask import Flask, request, jsonify, make_response, send_file
 import sys
 import os
 import threading
@@ -352,6 +352,24 @@ def run_scrape_job(job_type, identifier, max_videos=5):
 # API Routes
 
 
+@app.route("/", methods=["GET"])
+def index():
+    """Return basic information about the API."""
+    return jsonify({
+        "name": "YouTube Transcript Scraper API",
+        "version": "1.0.0",
+        "description": "API for scraping YouTube video transcripts and saving them as text and PDF files",
+        "endpoints": {
+            "POST /api/scrape/video": "Scrape a YouTube video by ID",
+            "POST /api/scrape/channel": "Scrape videos from a YouTube channel by ID",
+            "GET /api/scrape/status": "Get the status of the current or last scraping job",
+            "GET /api/scrape/result": "Get the result of the last completed scraping job",
+            "GET /api/download/text/{video_id}": "Download the transcript text file for a specific video",
+            "GET /api/download/pdf/{video_id}": "Download the transcript PDF file for a specific video"
+        }
+    })
+
+
 @app.route("/api/scrape/video", methods=["POST"])
 def scrape_video():
     """Endpoint to scrape a YouTube video by ID."""
@@ -470,10 +488,87 @@ def get_result():
             "message": "No results available yet"
         })
 
+    # Add download URLs to the results
+    result_with_downloads = last_job_result.copy()
+
+    if "data" in result_with_downloads:
+        for item in result_with_downloads["data"]:
+            video_id = item.get("video_id", "")
+            if video_id:
+                # Add download URLs
+                item["text_download_url"] = f"/api/download/text/{video_id}"
+                item["pdf_download_url"] = f"/api/download/pdf/{video_id}"
+
     return jsonify({
         "status": last_job_status,
-        "result": last_job_result
+        "result": result_with_downloads
     })
+
+
+@app.route("/api/download/text/<video_id>", methods=["GET"])
+def download_text(video_id):
+    """Download the transcript text file for a specific video."""
+    # Check API key if configured
+    if API_KEY and request.headers.get("X-API-KEY") != API_KEY:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    # Find the transcript file for this video ID
+    if last_job_result and "data" in last_job_result:
+        for item in last_job_result["data"]:
+            if item.get("video_id") == video_id and "transcript_file" in item:
+                file_path = item["transcript_file"]
+                try:
+                    # Check if file exists
+                    if os.path.exists(file_path):
+                        # Get the filename from the path
+                        filename = os.path.basename(file_path)
+
+                        # Return the file as an attachment
+                        return send_file(
+                            file_path,
+                            as_attachment=True,
+                            download_name=filename,
+                            mimetype="text/plain"
+                        )
+                    else:
+                        return jsonify({"error": "File not found"}), 404
+                except Exception as e:
+                    return jsonify({"error": f"Error downloading file: {str(e)}"}), 500
+
+    return jsonify({"error": "Transcript not found for this video ID"}), 404
+
+
+@app.route("/api/download/pdf/<video_id>", methods=["GET"])
+def download_pdf(video_id):
+    """Download the transcript PDF file for a specific video."""
+    # Check API key if configured
+    if API_KEY and request.headers.get("X-API-KEY") != API_KEY:
+        return jsonify({"error": "Unauthorized"}), 401
+
+    # Find the PDF file for this video ID
+    if last_job_result and "data" in last_job_result:
+        for item in last_job_result["data"]:
+            if item.get("video_id") == video_id and "transcript_pdf_file" in item:
+                file_path = item["transcript_pdf_file"]
+                try:
+                    # Check if file exists
+                    if os.path.exists(file_path):
+                        # Get the filename from the path
+                        filename = os.path.basename(file_path)
+
+                        # Return the file as an attachment
+                        return send_file(
+                            file_path,
+                            as_attachment=True,
+                            download_name=filename,
+                            mimetype="application/pdf"
+                        )
+                    else:
+                        return jsonify({"error": "File not found"}), 404
+                except Exception as e:
+                    return jsonify({"error": f"Error downloading file: {str(e)}"}), 500
+
+    return jsonify({"error": "PDF not found for this video ID"}), 404
 
 # Enable CORS for all routes
 
