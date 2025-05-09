@@ -1,6 +1,15 @@
 from flask import Flask, request, jsonify
 import threading
 
+import sys, os
+# Add the repo root to sys.path so `common` and `scraping` modules are importable:
+here = os.path.dirname(__file__)
+repo_root = os.path.abspath(os.path.join(here, '..'))
+sys.path.insert(0, repo_root)
+
+from scraping.youtube.youtube_custom_scraper import scrape_video, scrape_channel
+
+
 app = Flask(__name__)
 API_KEY = os.getenv("API_KEY")           # (See **API Key Auth** below)
 last_job_status = None
