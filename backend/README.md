@@ -8,7 +8,7 @@ A Flask-based API for scraping YouTube videos and channels. This API allows you 
 - Scrape multiple videos from a YouTube channel by ID
 - Extract video metadata (title, channel, upload date, etc.)
 - Extract video transcripts
-- Automatically save transcripts to text files
+- Automatically save transcripts to both text and PDF files
 - Asynchronous processing with status updates
 - CORS support for frontend integration
 
@@ -74,22 +74,46 @@ GET /api/scrape/result
 
 ## Transcript Files
 
-When you scrape a YouTube video or channel, the API automatically saves the transcripts to text files in the `transcripts` directory. The files are named using the following format:
+When you scrape a YouTube video or channel, the API automatically saves the transcripts to both text and PDF files in the `transcripts` directory.
 
-```
+### Text Files
+
+Text files are named using the following format:
+
+```text
 VideoTitle-Timestamp-VideoID.txt
 ```
 
 For example:
 
-```
+```text
 Rick_Astley_-_Never_Gonna_Give_You_Up-20250509_135421-dQw4w9WgXcQ.txt
 ```
 
-Each transcript file contains:
+Each text file contains:
 
 - Video metadata (title, channel, upload date, etc.)
 - The complete transcript text
+
+### PDF Files
+
+PDF files are named using the following format:
+
+```text
+VideoTitle-Timestamp-VideoID.pdf
+```
+
+For example:
+
+```text
+Rick_Astley_-_Never_Gonna_Give_You_Up-20250509_135421-dQw4w9WgXcQ.pdf
+```
+
+Each PDF file contains:
+
+- A formatted title
+- Video metadata in a table format
+- The complete transcript text with proper formatting and pagination
 
 ## Running the API
 
@@ -116,7 +140,7 @@ The API will create a `transcripts` directory if it doesn't exist and will save 
 
 You can use the included test script to test the API:
 
-```
+```bash
 # Test scraping a video
 python backend/test_app.py video dQw4w9WgXcQ
 
@@ -145,11 +169,15 @@ python backend/test_app.py channel UCAuUUnT6oDeKwE6v1NGQxug 3
         "duration_seconds": 212,
         "transcript_text": "We're no strangers to love...",
         "transcript_chunks": 15,
-        "transcript_file": "/path/to/transcripts/Rick_Astley_-_Never_Gonna_Give_You_Up-20250509_135421-dQw4w9WgXcQ.txt"
+        "transcript_file": "/path/to/transcripts/Rick_Astley_-_Never_Gonna_Give_You_Up-20250509_135421-dQw4w9WgXcQ.txt",
+        "transcript_pdf_file": "/path/to/transcripts/Rick_Astley_-_Never_Gonna_Give_You_Up-20250509_135421-dQw4w9WgXcQ.pdf"
       }
     ],
     "saved_transcript_files": [
       "/path/to/transcripts/Rick_Astley_-_Never_Gonna_Give_You_Up-20250509_135421-dQw4w9WgXcQ.txt"
+    ],
+    "saved_pdf_files": [
+      "/path/to/transcripts/Rick_Astley_-_Never_Gonna_Give_You_Up-20250509_135421-dQw4w9WgXcQ.pdf"
     ]
   }
 }

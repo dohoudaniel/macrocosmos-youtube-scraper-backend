@@ -1,4 +1,4 @@
-
+from flask import Flask, request, jsonify, make_response
 import sys
 import os
 import threading
@@ -15,11 +15,14 @@ repo_root = os.path.abspath(os.path.join(here, '..'))
 sys.path.insert(0, repo_root)
 
 # Now import modules from the repository
-from flask import Flask, request, jsonify, make_response
-from common.data import DataLabel
-from common.date_range import DateRange
+from reportlab.lib.units import inch
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter
 from scraping.youtube.youtube_custom_scraper import YouTubeTranscriptScraper
-
+from common.date_range import DateRange
+from common.data import DataLabel
 
 app = Flask(__name__)
 app.config['JSON_SORT_KEYS'] = False  # Preserve order in JSON responses
@@ -103,6 +106,122 @@ async def scrape_channel_async(channel_id, max_videos=5):
         print(f"Error scraping channel {channel_id}: {str(e)}")
         traceback.print_exc()
         return []
+
+
+def save_transcript_to_pdf(video_data):
+    """
+    Save the transcript of a YouTube video to a PDF file.
+
+    Args:
+        video_data (dict): Dictionary containing video information including transcript
+
+    Returns:
+        str: Path to the saved PDF file or None if saving failed
+    """
+    try:
+        # Create transcripts directory if it doesn't exist
+        transcripts_dir = Path(os.path.join(
+            os.path.dirname(__file__), '..', 'transcripts'))
+        transcripts_dir.mkdir(exist_ok=True)
+
+        # Extract video information
+        video_id = video_data.get('video_id', 'unknown')
+        title = video_data.get('title', 'Untitled')
+
+        # Clean the title to make it suitable for a filename
+        # Remove invalid filename characters
+        clean_title = re.sub(r'[\\/*?:"<>|]', '', title)
+        # Replace spaces with underscores
+        clean_title = re.sub(r'\s+', '_', clean_title)
+
+        # Create a timestamp
+        timestamp = dt.datetime.now().strftime('%Y%m%d_%H%M%S')
+
+        # Create the filename
+        filename = f"{clean_title}-{timestamp}-{video_id}.pdf"
+        filepath = transcripts_dir / filename
+
+        # Get the transcript text
+        transcript_text = video_data.get('transcript_text', '')
+
+        if not transcript_text:
+            print(f"No transcript available for video: {title} ({video_id})")
+            return None
+
+        # Create a PDF document
+        doc = SimpleDocTemplate(
+            str(filepath),
+            pagesize=letter,
+            rightMargin=72,
+            leftMargin=72,
+            topMargin=72,
+            bottomMargin=72
+        )
+
+        # Get styles
+        styles = getSampleStyleSheet()
+        title_style = styles['Title']
+        heading_style = styles['Heading2']
+        normal_style = styles['Normal']
+
+        # Create a custom style for metadata
+        metadata_style = ParagraphStyle(
+            'MetadataStyle',
+            parent=styles['Normal'],
+            fontSize=10,
+            spaceAfter=6
+        )
+
+        # Create document elements
+        elements = []
+
+        # Add title
+        elements.append(Paragraph(title, title_style))
+        elements.append(Spacer(1, 0.25 * inch))
+
+        # Add metadata table
+        metadata = [
+            ["Video ID:", video_id],
+            ["URL:", video_data.get('url', '')],
+            ["Channel:", video_data.get('channel_name', '')],
+            ["Upload Date:", video_data.get('upload_date', '')],
+            ["Duration:", f"{video_data.get('duration_seconds', 0)} seconds"]
+        ]
+
+        # Create the table with metadata
+        metadata_table = Table(metadata, colWidths=[1.5*inch, 4*inch])
+        metadata_table.setStyle(TableStyle([
+            ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+            ('FONTNAME', (1, 0), (1, -1), 'Helvetica'),
+            ('FONTSIZE', (0, 0), (-1, -1), 10),
+            ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+        ]))
+
+        elements.append(metadata_table)
+        elements.append(Spacer(1, 0.5 * inch))
+
+        # Add transcript heading
+        elements.append(Paragraph("TRANSCRIPT", heading_style))
+        elements.append(Spacer(1, 0.25 * inch))
+
+        # Add transcript text - split into paragraphs for better formatting
+        paragraphs = transcript_text.split('\n\n')
+        for para in paragraphs:
+            if para.strip():
+                elements.append(
+                    Paragraph(para.replace('\n', '<br/>'), normal_style))
+                elements.append(Spacer(1, 0.1 * inch))
+
+        # Build the PDF
+        doc.build(elements)
+
+        print(f"Transcript PDF saved to: {filepath}")
+        return str(filepath)
+
+    except Exception as e:
+        print(f"Error saving transcript to PDF: {str(e)}")
+        traceback.print_exc()
+        return None
 
 
 def save_transcript_to_file(video_data):
@@ -191,20 +310,29 @@ def run_scrape_job(job_type, identifier, max_videos=5):
         # Convert entities to dictionaries
         results = [entity_to_dict(entity) for entity in entities]
 
-        # Save transcripts to files
+        # Save transcripts to files (both text and PDF)
         saved_files = []
+        saved_pdf_files = []
         for result in results:
+            # Save as text file
             file_path = save_transcript_to_file(result)
             if file_path:
                 result['transcript_file'] = file_path
                 saved_files.append(file_path)
+
+            # Save as PDF file
+            pdf_path = save_transcript_to_pdf(result)
+            if pdf_path:
+                result['transcript_pdf_file'] = pdf_path
+                saved_pdf_files.append(pdf_path)
 
         last_job_result = {
             "job_type": job_type,
             "identifier": identifier,
             "count": len(results),
             "data": results,
-            "saved_transcript_files": saved_files
+            "saved_transcript_files": saved_files,
+            "saved_pdf_files": saved_pdf_files
         }
         last_job_status = "completed"
 

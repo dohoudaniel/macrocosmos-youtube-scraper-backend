@@ -45,11 +45,23 @@ def test_scrape_video(video_id):
                 if "result" in result_json and "saved_transcript_files" in result_json["result"]:
                     saved_files = result_json["result"]["saved_transcript_files"]
                     if saved_files:
-                        print(f"\nSaved {len(saved_files)} transcript files:")
+                        print(
+                            f"\nSaved {len(saved_files)} transcript text files:")
                         for file_path in saved_files:
                             print(f"  - {file_path}")
                     else:
-                        print("\nNo transcript files were saved.")
+                        print("\nNo transcript text files were saved.")
+
+                # Display information about saved PDF files
+                if "result" in result_json and "saved_pdf_files" in result_json["result"]:
+                    saved_pdf_files = result_json["result"]["saved_pdf_files"]
+                    if saved_pdf_files:
+                        print(
+                            f"\nSaved {len(saved_pdf_files)} transcript PDF files:")
+                        for file_path in saved_pdf_files:
+                            print(f"  - {file_path}")
+                    else:
+                        print("\nNo transcript PDF files were saved.")
 
                 return result_json
 
@@ -89,11 +101,23 @@ def test_scrape_channel(channel_id, max_videos=3):
                 if "result" in result_json and "saved_transcript_files" in result_json["result"]:
                     saved_files = result_json["result"]["saved_transcript_files"]
                     if saved_files:
-                        print(f"\nSaved {len(saved_files)} transcript files:")
+                        print(
+                            f"\nSaved {len(saved_files)} transcript text files:")
                         for file_path in saved_files:
                             print(f"  - {file_path}")
                     else:
-                        print("\nNo transcript files were saved.")
+                        print("\nNo transcript text files were saved.")
+
+                # Display information about saved PDF files
+                if "result" in result_json and "saved_pdf_files" in result_json["result"]:
+                    saved_pdf_files = result_json["result"]["saved_pdf_files"]
+                    if saved_pdf_files:
+                        print(
+                            f"\nSaved {len(saved_pdf_files)} transcript PDF files:")
+                        for file_path in saved_pdf_files:
+                            print(f"  - {file_path}")
+                    else:
+                        print("\nNo transcript PDF files were saved.")
 
                 return result_json
 
