@@ -1,6 +1,3 @@
-from common.data import DataLabel
-from common.date_range import DateRange
-from scraping.youtube.youtube_custom_scraper import YouTubeTranscriptScraper
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
@@ -23,8 +20,10 @@ repo_root = os.path.abspath(os.path.join(here, '..'))
 sys.path.insert(0, repo_root)
 
 # Import PDF generation libraries
-
 # Import YouTube scraper and related modules
+from common.data import DataLabel
+from common.date_range import DateRange
+from scraping.youtube.youtube_custom_scraper import YouTubeTranscriptScraper
 
 app = Flask(__name__)
 app.config['JSON_SORT_KEYS'] = False  # Preserve order in JSON responses
