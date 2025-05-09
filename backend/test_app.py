@@ -9,7 +9,8 @@ import json
 import time
 import sys
 
-# Base URL for the API
+# Base URL for the API (default port is 5000, but can be changed via FLASK_PORT env var)
+# Update this if you're using a different port
 BASE_URL = "http://localhost:5000/api"
 
 
@@ -37,9 +38,20 @@ def test_scrape_video(video_id):
 
             if status == "completed" or status == "failed":
                 result_response = requests.get(f"{BASE_URL}/scrape/result")
-                print(
-                    f"\nFinal result: {json.dumps(result_response.json(), indent=2)}")
-                return result_response.json()
+                result_json = result_response.json()
+                print(f"\nFinal result: {json.dumps(result_json, indent=2)}")
+
+                # Display information about saved transcript files
+                if "result" in result_json and "saved_transcript_files" in result_json["result"]:
+                    saved_files = result_json["result"]["saved_transcript_files"]
+                    if saved_files:
+                        print(f"\nSaved {len(saved_files)} transcript files:")
+                        for file_path in saved_files:
+                            print(f"  - {file_path}")
+                    else:
+                        print("\nNo transcript files were saved.")
+
+                return result_json
 
             time.sleep(2)  # Wait 2 seconds before polling again
 
@@ -70,9 +82,20 @@ def test_scrape_channel(channel_id, max_videos=3):
 
             if status == "completed" or status == "failed":
                 result_response = requests.get(f"{BASE_URL}/scrape/result")
-                print(
-                    f"\nFinal result: {json.dumps(result_response.json(), indent=2)}")
-                return result_response.json()
+                result_json = result_response.json()
+                print(f"\nFinal result: {json.dumps(result_json, indent=2)}")
+
+                # Display information about saved transcript files
+                if "result" in result_json and "saved_transcript_files" in result_json["result"]:
+                    saved_files = result_json["result"]["saved_transcript_files"]
+                    if saved_files:
+                        print(f"\nSaved {len(saved_files)} transcript files:")
+                        for file_path in saved_files:
+                            print(f"  - {file_path}")
+                    else:
+                        print("\nNo transcript files were saved.")
+
+                return result_json
 
             time.sleep(2)  # Wait 2 seconds before polling again
 

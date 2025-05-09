@@ -8,6 +8,7 @@ A Flask-based API for scraping YouTube videos and channels. This API allows you 
 - Scrape multiple videos from a YouTube channel by ID
 - Extract video metadata (title, channel, upload date, etc.)
 - Extract video transcripts
+- Automatically save transcripts to text files
 - Asynchronous processing with status updates
 - CORS support for frontend integration
 
@@ -37,6 +38,7 @@ POST /api/scrape/video
 ```
 
 Request body:
+
 ```json
 {
   "video_id": "dQw4w9WgXcQ"
@@ -50,6 +52,7 @@ POST /api/scrape/channel
 ```
 
 Request body:
+
 ```json
 {
   "channel_id": "UCAuUUnT6oDeKwE6v1NGQxug",
@@ -69,22 +72,45 @@ GET /api/scrape/status
 GET /api/scrape/result
 ```
 
+## Transcript Files
+
+When you scrape a YouTube video or channel, the API automatically saves the transcripts to text files in the `transcripts` directory. The files are named using the following format:
+
+```
+VideoTitle-Timestamp-VideoID.txt
+```
+
+For example:
+
+```
+Rick_Astley_-_Never_Gonna_Give_You_Up-20250509_135421-dQw4w9WgXcQ.txt
+```
+
+Each transcript file contains:
+
+- Video metadata (title, channel, upload date, etc.)
+- The complete transcript text
+
 ## Running the API
 
 1. Install the required dependencies:
-   ```
+
+   ```bash
    pip install -r requirements.txt
    ```
 
 2. Set the required environment variables:
-   ```
+
+   ```bash
    export YOUTUBE_API_KEY=your_youtube_api_key
    ```
 
 3. Run the Flask app:
-   ```
+   ```bash
    python backend/app.py
    ```
+
+The API will create a `transcripts` directory if it doesn't exist and will save all transcripts there.
 
 ## Testing
 
@@ -118,8 +144,12 @@ python backend/test_app.py channel UCAuUUnT6oDeKwE6v1NGQxug 3
         "language": "en",
         "duration_seconds": 212,
         "transcript_text": "We're no strangers to love...",
-        "transcript_chunks": 15
+        "transcript_chunks": 15,
+        "transcript_file": "/path/to/transcripts/Rick_Astley_-_Never_Gonna_Give_You_Up-20250509_135421-dQw4w9WgXcQ.txt"
       }
+    ],
+    "saved_transcript_files": [
+      "/path/to/transcripts/Rick_Astley_-_Never_Gonna_Give_You_Up-20250509_135421-dQw4w9WgXcQ.txt"
     ]
   }
 }
@@ -132,30 +162,34 @@ The API includes CORS support, so you can easily integrate it with a frontend ap
 ```javascript
 // Scrape a video
 async function scrapeVideo(videoId) {
-  const response = await fetch('http://localhost:5000/api/scrape/video', {
-    method: 'POST',
+  const response = await fetch("http://localhost:5000/api/scrape/video", {
+    method: "POST",
     headers: {
-      'Content-Type': 'application/json'
+      "Content-Type": "application/json",
     },
-    body: JSON.stringify({ video_id: videoId })
+    body: JSON.stringify({ video_id: videoId }),
   });
-  
+
   return response.json();
 }
 
 // Poll for results
 async function pollForResults() {
   while (true) {
-    const statusResponse = await fetch('http://localhost:5000/api/scrape/status');
+    const statusResponse = await fetch(
+      "http://localhost:5000/api/scrape/status"
+    );
     const statusData = await statusResponse.json();
-    
-    if (statusData.status === 'completed' || statusData.status === 'failed') {
-      const resultResponse = await fetch('http://localhost:5000/api/scrape/result');
+
+    if (statusData.status === "completed" || statusData.status === "failed") {
+      const resultResponse = await fetch(
+        "http://localhost:5000/api/scrape/result"
+      );
       return resultResponse.json();
     }
-    
+
     // Wait 2 seconds before polling again
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    await new Promise((resolve) => setTimeout(resolve, 2000));
   }
 }
 ```
