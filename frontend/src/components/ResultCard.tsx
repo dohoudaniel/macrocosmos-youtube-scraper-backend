@@ -1,5 +1,7 @@
 
 import { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Download } from 'lucide-react';
 
 /**
  * A card component to display the results of a YouTube scrape
@@ -16,11 +18,13 @@ interface ResultCardProps {
 
 const ResultCard = ({ data, type }: ResultCardProps) => {
   const [expanded, setExpanded] = useState(false);
+  const API_BASE = import.meta.env.VITE_API_BASE || 'http://127.0.0.1:5000';
 
-  // Format video data for display
+  // Format video data for display with new requirements
   const formatVideoData = () => {
     const {
       title,
+      video_id,
       channel_name,
       views,
       likes,
@@ -29,8 +33,20 @@ const ResultCard = ({ data, type }: ResultCardProps) => {
       description,
       thumbnail,
       duration,
+      url,
       ...rest
     } = data;
+
+    // Function to download transcript as PDF
+    const handleDownloadTranscript = () => {
+      if (!video_id) return;
+      
+      // Create the download URL using the backend API
+      const downloadUrl = `${API_BASE}/api/download/pdf/${video_id}`;
+      
+      // Open the URL in a new tab or trigger download
+      window.open(downloadUrl, '_blank');
+    };
 
     return (
       <div>
@@ -44,12 +60,68 @@ const ResultCard = ({ data, type }: ResultCardProps) => {
           </div>
         )}
 
-        <h2 className="text-xl font-bold mb-2">{title || "Untitled Video"}</h2>
+        <h2 className="text-xl font-bold mb-3">{title || "Untitled Video"}</h2>
         
-        {channel_name && (
-          <p className="text-gray-700 mb-3">
-            <span className="font-medium">Channel:</span> {channel_name}
-          </p>
+        {/* Key Video Info Section */}
+        <div className="space-y-3 mb-5 bg-gray-50 p-4 rounded-lg border border-[#C2B8BE]/30">
+          {video_id && (
+            <div className="flex flex-wrap">
+              <span className="font-medium w-32 text-[#404059]">Video ID:</span>
+              <span className="text-gray-700 break-all">{video_id}</span>
+            </div>
+          )}
+          
+          {url && (
+            <div className="flex flex-wrap">
+              <span className="font-medium w-32 text-[#404059]">Video URL:</span>
+              <a 
+                href={url} 
+                target="_blank" 
+                rel="noopener noreferrer" 
+                className="text-blue-600 hover:underline break-all"
+              >
+                {url}
+              </a>
+            </div>
+          )}
+          
+          {channel_name && (
+            <div className="flex flex-wrap">
+              <span className="font-medium w-32 text-[#404059]">Channel:</span>
+              <span className="text-gray-700">{channel_name}</span>
+            </div>
+          )}
+          
+          {duration && (
+            <div className="flex flex-wrap">
+              <span className="font-medium w-32 text-[#404059]">Duration:</span>
+              <span className="text-gray-700">{duration}</span>
+            </div>
+          )}
+        </div>
+        
+        {/* Download Transcript Button */}
+        {video_id && (
+          <div className="mb-5">
+            <motion.button
+              onClick={handleDownloadTranscript}
+              className="w-full sm:w-auto bg-[#404059] hover:bg-[#E34C4E] text-white px-4 py-3 rounded-md font-medium transition-all flex items-center justify-center"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              animate={{
+                boxShadow: ["0px 0px 0px rgba(64, 64, 89, 0)", "0px 0px 8px rgba(64, 64, 89, 0.5)", "0px 0px 0px rgba(64, 64, 89, 0)"],
+              }}
+              transition={{
+                boxShadow: {
+                  repeat: Infinity,
+                  duration: 2.5,
+                }
+              }}
+            >
+              <Download className="h-5 w-5 mr-2" />
+              Download Transcript
+            </motion.button>
+          </div>
         )}
         
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-4">
@@ -71,13 +143,6 @@ const ResultCard = ({ data, type }: ResultCardProps) => {
             <div className="bg-gray-50 p-3 rounded">
               <p className="text-sm text-gray-500">Comments</p>
               <p className="font-semibold">{formatNumber(comment_count)}</p>
-            </div>
-          )}
-          
-          {duration && (
-            <div className="bg-gray-50 p-3 rounded">
-              <p className="text-sm text-gray-500">Duration</p>
-              <p className="font-semibold">{duration}</p>
             </div>
           )}
           
@@ -318,9 +383,14 @@ const ResultCard = ({ data, type }: ResultCardProps) => {
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-md p-6 animate-fade-in">
+    <motion.div 
+      className="bg-white rounded-lg shadow-md p-6"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ type: "spring", damping: 12 }}
+    >
       {type === 'video' ? formatVideoData() : formatChannelData()}
-    </div>
+    </motion.div>
   );
 };
 

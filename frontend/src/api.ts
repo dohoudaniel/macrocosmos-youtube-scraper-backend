@@ -1,3 +1,4 @@
+
 /**
  * API client for the Macrocosmos YouTube Scraper
  * 
@@ -8,7 +9,7 @@
 import axios from 'axios';
 
 // Use environment variables for API configuration
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://127.0.0.1:5000';
+const API_BASE = import.meta.env.VITE_API_BASE || 'https://macrocosmos-youtube-scraper-backend.onrender.com';
 const API_KEY = import.meta.env.VITE_API_KEY || '';
 
 // Create an axios instance with default configuration

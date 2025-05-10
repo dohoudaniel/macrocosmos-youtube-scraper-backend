@@ -84,8 +84,17 @@ const VideoForm = () => {
               type="submit"
               className="w-full sm:w-auto bg-[#E34C4E] hover:bg-[#404059] text-white px-4 py-2 rounded-b-md sm:rounded-r-md sm:rounded-bl-none font-medium transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center"
               disabled={loading}
-              whileHover={{ scale: 1.03 }}
+              whileHover={{ scale: 1.03, backgroundColor: "#404059" }}
               whileTap={{ scale: 0.97 }}
+              animate={{
+                boxShadow: loading ? "none" : ["0px 0px 0px rgba(227, 76, 78, 0)", "0px 0px 8px rgba(227, 76, 78, 0.5)", "0px 0px 0px rgba(227, 76, 78, 0)"],
+              }}
+              transition={{
+                boxShadow: {
+                  repeat: Infinity,
+                  duration: 2,
+                }
+              }}
             >
               <Search className="h-4 w-4 mr-2" />
               Scrape Video
