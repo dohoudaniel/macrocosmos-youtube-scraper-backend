@@ -21,9 +21,9 @@ sys.path.insert(0, repo_root)
 
 # Import PDF generation libraries
 # Import YouTube scraper and related modules
-from common.data import DataLabel
-from common.date_range import DateRange
 from scraping.youtube.youtube_custom_scraper import YouTubeTranscriptScraper
+from common.date_range import DateRange
+from common.data import DataLabel
 
 app = Flask(__name__)
 app.config['JSON_SORT_KEYS'] = False  # Preserve order in JSON responses
@@ -84,11 +84,20 @@ async def scrape_video_async(video_id):
 
         # Scrape the video
         entities = await scraper._scrape_video_ids([video_id], date_range)
+
+        # Log the result
+        if entities:
+            print(
+                f"Successfully scraped video {video_id}, got {len(entities)} entities")
+        else:
+            print(f"No transcript found for video {video_id}")
+
         return entities
     except Exception as e:
         print(f"Error scraping video {video_id}: {str(e)}")
         traceback.print_exc()
-        return []
+        # Re-raise the exception to be handled by the caller
+        raise
 
 
 async def scrape_channel_async(channel_id, max_videos=5):
@@ -102,11 +111,20 @@ async def scrape_channel_async(channel_id, max_videos=5):
 
         # Scrape the channel
         entities = await scraper._scrape_channels([channel_id], max_videos, date_range)
+
+        # Log the result
+        if entities:
+            print(
+                f"Successfully scraped channel {channel_id}, got {len(entities)} entities")
+        else:
+            print(f"No transcripts found for channel {channel_id}")
+
         return entities
     except Exception as e:
         print(f"Error scraping channel {channel_id}: {str(e)}")
         traceback.print_exc()
-        return []
+        # Re-raise the exception to be handled by the caller
+        raise
 
 
 def save_transcript_to_pdf(video_data):
@@ -147,7 +165,75 @@ def save_transcript_to_pdf(video_data):
 
         if not transcript_text:
             print(f"No transcript available for video: {title} ({video_id})")
-            return None
+
+            # Create a PDF with metadata but note that transcript is unavailable
+            doc = SimpleDocTemplate(
+                str(filepath),
+                pagesize=letter,
+                rightMargin=72,
+                leftMargin=72,
+                topMargin=72,
+                bottomMargin=72
+            )
+
+            # Get styles
+            styles = getSampleStyleSheet()
+            title_style = styles['Title']
+            heading_style = styles['Heading2']
+            normal_style = styles['Normal']
+            warning_style = ParagraphStyle(
+                'WarningStyle',
+                parent=styles['Normal'],
+                fontSize=12,
+                textColor=colors.red,
+                spaceAfter=12
+            )
+
+            # Create document elements
+            elements = []
+
+            # Add title
+            elements.append(Paragraph(title, title_style))
+            elements.append(Spacer(1, 0.25 * inch))
+
+            # Add metadata table
+            metadata = [
+                ["Video ID:", video_id],
+                ["URL:", video_data.get('url', '')],
+                ["Channel:", video_data.get('channel_name', '')],
+                ["Upload Date:", video_data.get('upload_date', '')],
+                ["Duration:",
+                    f"{video_data.get('duration_seconds', 0)} seconds"]
+            ]
+
+            # Create the table with metadata
+            metadata_table = Table(metadata, colWidths=[1.5*inch, 4*inch])
+            metadata_table.setStyle(TableStyle([
+                ('FONTNAME', (0, 0), (0, -1), 'Helvetica-Bold'),
+                ('FONTNAME', (1, 0), (1, -1), 'Helvetica'),
+                ('FONTSIZE', (0, 0), (-1, -1), 10),
+                ('BOTTOMPADDING', (0, 0), (-1, -1), 6),
+            ]))
+
+            elements.append(metadata_table)
+            elements.append(Spacer(1, 0.5 * inch))
+
+            # Add warning about missing transcript
+            elements.append(
+                Paragraph("NO TRANSCRIPT AVAILABLE", warning_style))
+            elements.append(Paragraph("This could be because:", normal_style))
+            elements.append(
+                Paragraph("1. The video owner has disabled transcripts", normal_style))
+            elements.append(
+                Paragraph("2. The video is not available or has been removed", normal_style))
+            elements.append(Paragraph(
+                "3. YouTube does not have automatic captions for this video", normal_style))
+
+            # Build the PDF
+            doc.build(elements)
+
+            print(f"Info PDF without transcript saved to: {filepath}")
+            return str(filepath)
 
         # Create a PDF document
         doc = SimpleDocTemplate(
@@ -263,7 +349,27 @@ def save_transcript_to_file(video_data):
 
         if not transcript_text:
             print(f"No transcript available for video: {title} ({video_id})")
-            return None
+
+            # Create a file with metadata but note that transcript is unavailable
+            with open(filepath, 'w', encoding='utf-8') as f:
+                # Write video metadata
+                f.write(f"Title: {title}\n")
+                f.write(f"Video ID: {video_id}\n")
+                f.write(f"URL: {video_data.get('url', '')}\n")
+                f.write(f"Channel: {video_data.get('channel_name', '')}\n")
+                f.write(f"Upload Date: {video_data.get('upload_date', '')}\n")
+                f.write(
+                    f"Duration: {video_data.get('duration_seconds', 0)} seconds\n")
+                f.write("\n" + "="*50 + "\n\n")
+                f.write("NO TRANSCRIPT AVAILABLE FOR THIS VIDEO\n")
+                f.write("This could be because:\n")
+                f.write("1. The video owner has disabled transcripts\n")
+                f.write("2. The video is not available or has been removed\n")
+                f.write(
+                    "3. YouTube does not have automatic captions for this video\n")
+
+            print(f"Created info file without transcript: {filepath}")
+            return str(filepath)
 
         # Write the transcript to the file
         with open(filepath, 'w', encoding='utf-8') as f:
@@ -308,6 +414,21 @@ def run_scrape_job(job_type, identifier, max_videos=5):
         else:
             raise ValueError(f"Unknown job type: {job_type}")
 
+        # Check if we got any results
+        if not entities:
+            last_job_status = "completed_with_warnings"
+            last_job_result = {
+                "job_type": job_type,
+                "identifier": identifier,
+                "count": 0,
+                "data": [],
+                "warning": "No transcripts found. This could be because the video is unavailable, has no transcript, or the transcript is disabled.",
+                "saved_transcript_files": [],
+                "saved_pdf_files": []
+            }
+            current_job = None
+            return
+
         # Convert entities to dictionaries
         results = [entity_to_dict(entity) for entity in entities]
 
@@ -338,13 +459,45 @@ def run_scrape_job(job_type, identifier, max_videos=5):
         last_job_status = "completed"
 
     except Exception as e:
-        last_job_status = "failed"
-        last_job_result = {
-            "job_type": job_type,
-            "identifier": identifier,
-            "error": str(e),
-            "traceback": traceback.format_exc()
-        }
+        error_message = str(e)
+        error_traceback = traceback.format_exc()
+
+        # Check for common YouTube transcript API errors
+        if "VideoUnplayable" in error_traceback:
+            last_job_status = "completed_with_error"
+            last_job_result = {
+                "job_type": job_type,
+                "identifier": identifier,
+                "error": "The video is unavailable or cannot be played.",
+                "details": error_message,
+                "suggestion": "Please check if the video ID is correct and the video is publicly available."
+            }
+        elif "TranscriptsDisabled" in error_traceback:
+            last_job_status = "completed_with_error"
+            last_job_result = {
+                "job_type": job_type,
+                "identifier": identifier,
+                "error": "Transcripts are disabled for this video.",
+                "details": error_message,
+                "suggestion": "Try a different video that has transcripts enabled."
+            }
+        elif "NoTranscriptFound" in error_traceback:
+            last_job_status = "completed_with_error"
+            last_job_result = {
+                "job_type": job_type,
+                "identifier": identifier,
+                "error": "No transcript found for this video.",
+                "details": error_message,
+                "suggestion": "Try a different video that has transcripts available."
+            }
+        else:
+            last_job_status = "failed"
+            last_job_result = {
+                "job_type": job_type,
+                "identifier": identifier,
+                "error": error_message,
+                "traceback": error_traceback
+            }
     finally:
         current_job = None
 
@@ -384,6 +537,28 @@ def scrape_video():
         return jsonify({"error": "Missing video_id parameter"}), 400
 
     video_id = data["video_id"].strip()
+
+    # Extract video ID if a full URL was provided
+    if len(video_id) > 11 and ('youtube.com' in video_id or 'youtu.be' in video_id):
+        # Try to extract the video ID from the URL
+        patterns = [
+            r'(?:v=|\/)([0-9A-Za-z_-]{11}).*',  # Standard URLs
+            # Embed/short URLs
+            r'(?:embed|v|vi|youtu\.be\/)([0-9A-Za-z_-]{11}).*',
+        ]
+
+        extracted_id = None
+        for pattern in patterns:
+            match = re.search(pattern, video_id)
+            if match:
+                extracted_id = match.group(1)
+                break
+
+        if extracted_id:
+            video_id = extracted_id
+            print(f"Extracted video ID from URL: {video_id}")
+        else:
+            return jsonify({"error": "Could not extract a valid video ID from the provided URL"}), 400
 
     # Validate video ID format (basic check)
     if not video_id or len(video_id) != 11:
