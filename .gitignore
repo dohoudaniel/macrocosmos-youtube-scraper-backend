@@ -6,3 +6,4 @@ __pycache__
 */__pycache__
 pdf_venv
 flask_venv
+frontend/node_modules
