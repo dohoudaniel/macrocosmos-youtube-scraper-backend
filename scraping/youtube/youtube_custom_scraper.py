@@ -1255,6 +1255,3 @@ async def main():
 if __name__ == "__main__":
     bt.logging.info("Starting YouTube scraper tests...")
     asyncio.run(main())
-
-
-
