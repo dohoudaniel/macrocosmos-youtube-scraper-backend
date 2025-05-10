@@ -1,6 +1,6 @@
 .env
 venv
-transcripts
+transcript
 __pycache__
 .mypy_cache
 */__pycache__
