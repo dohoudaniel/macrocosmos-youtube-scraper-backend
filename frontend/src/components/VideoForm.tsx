@@ -53,41 +53,50 @@ const VideoForm = () => {
   };
 
   return (
-    <motion.div 
-      className="w-full max-w-3xl mx-auto"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
-    >
-      <motion.form 
-        onSubmit={handleSubmit} 
-        className="mb-6"
-        initial={{ y: 20 }}
-        animate={{ y: 0 }}
-        transition={{ type: "spring", stiffness: 100 }}
-      >
-        <div className="mb-4">
-          <label htmlFor="videoInput" className="block text-sm font-medium text-[#404059] mb-1">
-            YouTube Video URL or ID
+    <div className="w-full">
+      {error && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          className="mb-4"
+        >
+          <ErrorAlert message={error} onDismiss={() => setError(null)} />
+        </motion.div>
+      )}
+      
+      <form onSubmit={handleSubmit} className="mb-4">
+        <div className="space-y-3">
+          <label htmlFor="videoInput" className="block text-sm font-medium">
+            YouTube URL or ID
           </label>
-          <div className="flex flex-col sm:flex-row">
+          
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
             <input
               id="videoInput"
               type="text"
               value={videoInput}
               onChange={(e) => setVideoInput(e.target.value)}
               placeholder="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-              className="w-full px-4 py-2 border border-[#C2B8BE] rounded-t-md sm:rounded-l-md sm:rounded-tr-none focus:ring-2 focus:ring-[#E34C4E] focus:border-[#E34C4E] focus:outline-none transition-colors mb-2 sm:mb-0"
+              className="cosmic-input"
               disabled={loading}
+              aria-label="Enter YouTube video URL or ID"
+              aria-busy={loading}
             />
+            
             <motion.button
               type="submit"
-              className="w-full sm:w-auto bg-[#E34C4E] hover:bg-[#404059] text-white px-4 py-2 rounded-b-md sm:rounded-r-md sm:rounded-bl-none font-medium transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center"
+              className="cosmic-button-primary flex items-center justify-center gap-2 sm:min-w-28"
               disabled={loading}
-              whileHover={{ scale: 1.03, backgroundColor: "#404059" }}
+              whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
+              initial={{ boxShadow: "0px 0px 0px rgba(0,0,0,0)" }}
               animate={{
-                boxShadow: loading ? "none" : ["0px 0px 0px rgba(227, 76, 78, 0)", "0px 0px 8px rgba(227, 76, 78, 0.5)", "0px 0px 0px rgba(227, 76, 78, 0)"],
+                boxShadow: loading ? "none" : [
+                  "0px 0px 0px rgba(74,144,226,0)",
+                  "0px 0px 8px rgba(74,144,226,0.5)",
+                  "0px 0px 0px rgba(74,144,226,0)"
+                ],
               }}
               transition={{
                 boxShadow: {
@@ -96,34 +105,30 @@ const VideoForm = () => {
                 }
               }}
             >
-              <Search className="h-4 w-4 mr-2" />
-              Scrape Video
+              {loading ? (
+                <>
+                  <div className="h-4 w-4 rounded-full border-2 border-t-transparent border-macrocosmos-text animate-spin" />
+                  Scraping...
+                </>
+              ) : (
+                <>
+                  <Search className="h-4 w-4" />
+                  Run Scrape
+                </>
+              )}
             </motion.button>
           </div>
-          <p className="text-sm text-[#818595] mt-1">
-            Enter a full YouTube video URL or just the video ID
+          
+          <p className="text-xs text-macrocosmos-textSecondary">
+            Enter a YouTube video URL or just the video ID
           </p>
         </div>
-      </motion.form>
-
-      {error && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-        >
-          <ErrorAlert message={error} onDismiss={() => setError(null)} />
-        </motion.div>
-      )}
+      </form>
       
       {loading && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
+        <div className="py-8">
           <Spinner />
-        </motion.div>
+        </div>
       )}
       
       {!loading && result && (
@@ -135,7 +140,7 @@ const VideoForm = () => {
           <ResultCard data={result} type="video" />
         </motion.div>
       )}
-    </motion.div>
+    </div>
   );
 };
 

@@ -75,6 +75,19 @@ export default {
 					700: '#1D4ED8',
 					800: '#1E40AF',
 					900: '#1E3A8A',
+				},
+				// Dark theme color palette
+				macrocosmos: {
+					background: '#0D0F14',  // Abyss Black
+					surface: '#1E2128',     // Meteor Gray
+					text: '#E7E8EA',        // Stellar White
+					textSecondary: '#A0A3A8', // Nebula Light Gray
+					primary: '#4A90E2',     // Quantum Blue
+					secondary: '#9B59B6',   // Cosmic Purple
+					success: '#2ECC71',     // Aurora Green
+					warning: '#F5A623',     // Solar Yellow
+					error: '#E34C4E',       // Nova Red
+					divider: '#2C2F36',     // Stardust Gray
 				}
 			},
 			borderRadius: {
@@ -116,13 +129,38 @@ export default {
 						opacity: '1',
 						transform: 'translateY(0)'
 					}
+				},
+				'pulse-glow': {
+					'0%, 100%': {
+						opacity: '0.6',
+						filter: 'blur(8px)'
+					},
+					'50%': {
+						opacity: '0.9',
+						filter: 'blur(12px)'
+					}
+				},
+				'float': {
+					'0%, 100%': {
+						transform: 'translateY(0)'
+					},
+					'50%': {
+						transform: 'translateY(-10px)'
+					}
+				},
+				'shimmer': {
+					'0%': { backgroundPosition: '-1000px 0' },
+					'100%': { backgroundPosition: '1000px 0' }
 				}
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.2s ease-out',
 				'accordion-up': 'accordion-up 0.2s ease-out',
 				'spin': 'spin 1s linear infinite',
-				'fade-in': 'fade-in 0.3s ease-out'
+				'fade-in': 'fade-in 0.3s ease-out',
+				'pulse-glow': 'pulse-glow 3s ease-in-out infinite',
+				'float': 'float 6s ease-in-out infinite',
+				'shimmer': 'shimmer 2s infinite linear'
 			}
 		}
 	},

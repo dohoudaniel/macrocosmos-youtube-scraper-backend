@@ -1,10 +1,11 @@
 
 import { useState } from 'react';
 import { scrapeChannel } from '../api';
+import { Search } from 'lucide-react';
 import Spinner from './Spinner';
 import ErrorAlert from './ErrorAlert';
 import ResultCard from './ResultCard';
-import { Search } from 'lucide-react';
+import { motion } from 'framer-motion';
 
 /**
  * Form component for scraping YouTube channels
@@ -52,43 +53,92 @@ const ChannelForm = () => {
   };
 
   return (
-    <div className="w-full max-w-3xl mx-auto">
-      <form onSubmit={handleSubmit} className="mb-6">
-        <div className="mb-4">
-          <label htmlFor="channelInput" className="block text-sm font-medium text-[#404059] mb-1">
+    <div className="w-full">
+      {error && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
+          className="mb-4"
+        >
+          <ErrorAlert message={error} onDismiss={() => setError(null)} />
+        </motion.div>
+      )}
+      
+      <form onSubmit={handleSubmit} className="mb-4">
+        <div className="space-y-3">
+          <label htmlFor="channelInput" className="block text-sm font-medium">
             YouTube Channel URL or ID
           </label>
-          <div className="flex">
+          
+          <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
             <input
               id="channelInput"
               type="text"
               value={channelInput}
               onChange={(e) => setChannelInput(e.target.value)}
-              placeholder="https://www.youtube.com/c/GoogleDevelopers"
-              className="flex-1 px-4 py-2 border border-[#C2B8BE] rounded-l-md focus:ring-2 focus:ring-[#E34C4E] focus:border-[#E34C4E] focus:outline-none transition-colors"
+              placeholder="https://www.youtube.com/c/channelName"
+              className="cosmic-input"
               disabled={loading}
+              aria-label="Enter YouTube channel URL or ID"
+              aria-busy={loading}
             />
-            <button
+            
+            <motion.button
               type="submit"
-              className="bg-[#E34C4E] hover:bg-[#404059] text-white px-4 py-2 rounded-r-md font-medium transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center"
+              className="cosmic-button-primary flex items-center justify-center gap-2 sm:min-w-28"
               disabled={loading}
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              initial={{ boxShadow: "0px 0px 0px rgba(0,0,0,0)" }}
+              animate={{
+                boxShadow: loading ? "none" : [
+                  "0px 0px 0px rgba(74,144,226,0)",
+                  "0px 0px 8px rgba(74,144,226,0.5)",
+                  "0px 0px 0px rgba(74,144,226,0)"
+                ],
+              }}
+              transition={{
+                boxShadow: {
+                  repeat: Infinity,
+                  duration: 2,
+                }
+              }}
             >
-              <Search className="h-4 w-4 mr-2" />
-              Scrape Channel
-            </button>
+              {loading ? (
+                <>
+                  <div className="h-4 w-4 rounded-full border-2 border-t-transparent border-macrocosmos-text animate-spin" />
+                  Scraping...
+                </>
+              ) : (
+                <>
+                  <Search className="h-4 w-4" />
+                  Run Scrape
+                </>
+              )}
+            </motion.button>
           </div>
-          <p className="text-sm text-[#818595] mt-1">
-            Enter a YouTube channel URL, handle (@username), or channel ID
+          
+          <p className="text-xs text-macrocosmos-textSecondary">
+            Enter a YouTube channel URL or channel ID
           </p>
         </div>
       </form>
-
-      {error && <ErrorAlert message={error} onDismiss={() => setError(null)} />}
       
-      {loading && <Spinner />}
+      {loading && (
+        <div className="py-8">
+          <Spinner />
+        </div>
+      )}
       
       {!loading && result && (
-        <ResultCard data={result} type="channel" />
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ type: "spring", damping: 12 }}
+        >
+          <ResultCard data={result} type="channel" />
+        </motion.div>
       )}
     </div>
   );

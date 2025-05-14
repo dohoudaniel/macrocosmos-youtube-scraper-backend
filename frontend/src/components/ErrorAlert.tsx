@@ -1,4 +1,7 @@
 
+import { motion } from 'framer-motion';
+import { X } from 'lucide-react';
+
 /**
  * Error alert component to display API or validation errors
  * 
@@ -14,34 +17,30 @@ interface ErrorAlertProps {
 
 const ErrorAlert = ({ message, onDismiss }: ErrorAlertProps) => {
   return (
-    <div className="bg-red-50 border-l-4 border-red-500 p-4 my-4 rounded animate-fade-in" role="alert">
+    <motion.div 
+      className="bg-macrocosmos-error/15 border-l-4 border-macrocosmos-error rounded-md p-4"
+      initial={{ opacity: 0, x: -10 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 10 }}
+      transition={{ duration: 0.3 }}
+      role="alert"
+    >
       <div className="flex items-start">
         <div className="flex-1">
-          <p className="text-red-700 font-medium">Error</p>
-          <p className="text-sm text-red-600 mt-1">{message}</p>
+          <p className="text-macrocosmos-error font-medium text-sm">Error</p>
+          <p className="text-macrocosmos-text text-sm mt-1">{message}</p>
         </div>
-        <button
+        <motion.button
           onClick={onDismiss}
-          className="text-red-500 hover:text-red-700 transition-colors"
+          className="text-macrocosmos-warning hover:text-macrocosmos-warning/80 p-1 rounded-full"
+          whileHover={{ scale: 1.1, backgroundColor: "rgba(245, 166, 35, 0.1)" }}
+          whileTap={{ scale: 0.95 }}
           aria-label="Dismiss"
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            className="h-5 w-5"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M6 18L18 6M6 6l12 12"
-            />
-          </svg>
-        </button>
+          <X className="h-4 w-4" />
+        </motion.button>
       </div>
-    </div>
+    </motion.div>
   );
 };
 
