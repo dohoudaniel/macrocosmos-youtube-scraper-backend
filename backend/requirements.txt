@@ -9,7 +9,7 @@ common.data==0.0.5
 jupyter==1.0.0
 numpy==2.0.1
 pydantic==2.10.1
-python-dotenv==1.0.0
+python-dotenv==1.2.2
 pytz==2023.3.post1
 rich==13.7.0
 torch==2.5.1
